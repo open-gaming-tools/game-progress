@@ -1,0 +1,65 @@
+{
+  "name": "@open-gaming-tools/game-progress",
+  "version": "0.1.0",
+  "description": "Where an installed Steam game keeps its saves and what each session changed in them (a Python engine for the plugin's backend), and the achievements to show, from the steam library. Data only, no UI.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./python/*": "./python/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "python/ogt_game_progress",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE.md",
+    "PROVENANCE.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint",
+    "format": "biome format --write",
+    "format:check": "biome format",
+    "test": "vitest run && python3 -m unittest discover -s python -p 'test_*.py' -t python",
+    "check:pack": "publint && attw --pack . --profile esm-only",
+    "check": "pnpm run format:check && pnpm run typecheck && pnpm run lint && pnpm run test"
+  },
+  "keywords": [
+    "steam-deck",
+    "saves",
+    "achievements",
+    "ludusavi",
+    "proton"
+  ],
+  "author": "Jonathan Santos",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/open-gaming-tools/game-progress.git"
+  },
+  "bugs": {
+    "url": "https://github.com/open-gaming-tools/game-progress/issues"
+  },
+  "homepage": "https://github.com/open-gaming-tools/game-progress#readme",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@biomejs/biome": "~2.6.7",
+    "publint": "^0.3.25",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "vitest": "^5.1.0"
+  },
+  "packageManager": "pnpm@12.21.0"
+}
