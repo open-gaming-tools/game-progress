@@ -1,0 +1,408 @@
+{
+  "home": [
+    {
+      "touch": "{home}/.local/share/Steam/steamapps/libraryfolders.vdf",
+      "text": "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"{home}/.local/share/Steam\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"{home}/card\"\n\t\t// the card\n\t}\n}\n"
+    },
+    {
+      "touch": "{home}/card/steamapps/appmanifest_1001.acf",
+      "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"1001\"\n\t\"installdir\"\t\t\"ProtonGame\"\n}\n"
+    },
+    {
+      "touch": "{home}/.local/share/Steam/steamapps/appmanifest_2000.acf",
+      "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"2000\"\n\t\"installdir\"\t\t\"NativeGame\"\n}\n"
+    },
+    {
+      "mkdir": "{home}/card/steamapps/compatdata/1001/pfx"
+    }
+  ],
+  "sequence": [
+    {
+      "call": "status",
+      "answer": {
+        "list": "missing",
+        "checkedAt": null,
+        "updatedAt": null,
+        "known": 0,
+        "installed": 2,
+        "usedBytes": false,
+        "budgetBytes": 33554432,
+        "problem": false,
+        "steamFound": true
+      }
+    },
+    {
+      "call": "refresh",
+      "answer": {
+        "list": "ready",
+        "checkedAt": 1000000000,
+        "updatedAt": 1000000000,
+        "known": 2,
+        "installed": 2,
+        "usedBytes": true,
+        "budgetBytes": 33554432,
+        "problem": false,
+        "steamFound": true,
+        "fetched": "updated"
+      }
+    },
+    {
+      "call": "refresh",
+      "answer": {
+        "list": "ready",
+        "checkedAt": 1000000000,
+        "updatedAt": 1000000000,
+        "known": 2,
+        "installed": 2,
+        "usedBytes": true,
+        "budgetBytes": 33554432,
+        "problem": false,
+        "steamFound": true,
+        "fetched": "skipped"
+      }
+    },
+    {
+      "advance": 604800
+    },
+    {
+      "call": "refresh",
+      "args": {
+        "every_days": 7
+      },
+      "answer": {
+        "list": "ready",
+        "checkedAt": 1604800000,
+        "updatedAt": 1000000000,
+        "known": 2,
+        "installed": 2,
+        "usedBytes": true,
+        "budgetBytes": 33554432,
+        "problem": false,
+        "steamFound": true,
+        "fetched": "same"
+      }
+    },
+    {
+      "touch": "{home}/card/steamapps/compatdata/1001/pfx/drive_c/users/steamuser/AppData/Local/Maker/ProtonGame/Saves/slot1.sav",
+      "text": "x",
+      "mtime": 500
+    },
+    {
+      "touch": "{home}/card/steamapps/compatdata/1001/pfx/drive_c/users/steamuser/AppData/Local/Maker/ProtonGame/Saves/slot2.sav",
+      "text": "x",
+      "mtime": 700
+    },
+    {
+      "touch": "{home}/card/steamapps/compatdata/1001/pfx/drive_c/users/steamuser/AppData/Roaming/Maker/ProtonGame/settings.ini",
+      "text": "x",
+      "mtime": 600
+    },
+    {
+      "call": "saves",
+      "args": {
+        "app_id": 1001
+      },
+      "answer": {
+        "appId": 1001,
+        "installed": true,
+        "known": true,
+        "proton": true,
+        "steamIds": [
+          1001
+        ],
+        "files": 2,
+        "bytes": 2,
+        "lastSaveAt": 700000,
+        "places": [
+          "{home}/card/steamapps/compatdata/1001/pfx/drive_c/users/steamuser/AppData/Local/Maker/ProtonGame/Saves/*.sav"
+        ],
+        "complete": true
+      }
+    },
+    {
+      "touch": "{home}/.local/share/native-game/slot1.json",
+      "text": "native",
+      "mtime": 800
+    },
+    {
+      "touch": "{home}/.local/share/Steam/steamapps/common/NativeGame/save/a/b.dat",
+      "text": "deep",
+      "mtime": 810
+    },
+    {
+      "touch": "{home}/.local/share/Steam/steamapps/common/NativeGame/save/.hidden",
+      "text": "h",
+      "mtime": 820
+    },
+    {
+      "call": "saves",
+      "args": {
+        "app_id": 2000
+      },
+      "answer": {
+        "appId": 2000,
+        "installed": true,
+        "known": true,
+        "proton": false,
+        "steamIds": [
+          2000,
+          2002
+        ],
+        "files": 3,
+        "bytes": 11,
+        "lastSaveAt": 820000,
+        "places": [
+          "{home}/.local/share/native-game/slot*.json",
+          "{home}/.local/share/Steam/steamapps/common/NativeGame/save"
+        ],
+        "complete": true
+      }
+    },
+    {
+      "call": "saves",
+      "args": {
+        "app_id": 5555
+      },
+      "answer": {
+        "appId": 5555,
+        "installed": false,
+        "known": false,
+        "proton": false,
+        "steamIds": [
+          5555
+        ],
+        "files": 0,
+        "bytes": 0,
+        "lastSaveAt": null,
+        "places": [],
+        "complete": true
+      }
+    },
+    {
+      "call": "session_start",
+      "args": {
+        "app_id": 1001
+      },
+      "answer": {
+        "appId": 1001,
+        "installed": true,
+        "known": true,
+        "proton": true,
+        "steamIds": [
+          1001
+        ],
+        "files": 2,
+        "bytes": 2,
+        "lastSaveAt": 700000,
+        "places": [
+          "{home}/card/steamapps/compatdata/1001/pfx/drive_c/users/steamuser/AppData/Local/Maker/ProtonGame/Saves/*.sav"
+        ],
+        "complete": true,
+        "tracking": true
+      }
+    },
+    {
+      "call": "session_check",
+      "args": {
+        "app_id": 1001
+      },
+      "answer": {
+        "appId": 1001,
+        "tracking": true,
+        "startedAt": 1604800000,
+        "saved": false,
+        "savesSeen": 0,
+        "changedFiles": 0,
+        "addedFiles": 0,
+        "removedFiles": 0,
+        "lastSaveAt": null
+      }
+    },
+    {
+      "touch": "{home}/card/steamapps/compatdata/1001/pfx/drive_c/users/steamuser/AppData/Local/Maker/ProtonGame/Saves/slot1.sav",
+      "text": "y",
+      "mtime": 900
+    },
+    {
+      "call": "session_check",
+      "args": {
+        "app_id": 1001
+      },
+      "answer": {
+        "appId": 1001,
+        "tracking": true,
+        "startedAt": 1604800000,
+        "saved": true,
+        "savesSeen": 1,
+        "changedFiles": 1,
+        "addedFiles": 0,
+        "removedFiles": 0,
+        "lastSaveAt": 900000
+      }
+    },
+    {
+      "call": "session_check",
+      "args": {
+        "app_id": 1001
+      },
+      "answer": {
+        "appId": 1001,
+        "tracking": true,
+        "startedAt": 1604800000,
+        "saved": true,
+        "savesSeen": 1,
+        "changedFiles": 1,
+        "addedFiles": 0,
+        "removedFiles": 0,
+        "lastSaveAt": 900000
+      }
+    },
+    {
+      "touch": "{home}/card/steamapps/compatdata/1001/pfx/drive_c/users/steamuser/AppData/Local/Maker/ProtonGame/Saves/slot3.sav",
+      "text": "z",
+      "mtime": 950
+    },
+    {
+      "call": "session_end",
+      "args": {
+        "app_id": 1001
+      },
+      "answer": {
+        "appId": 1001,
+        "tracking": false,
+        "startedAt": 1604800000,
+        "saved": true,
+        "savesSeen": 2,
+        "changedFiles": 1,
+        "addedFiles": 1,
+        "removedFiles": 0,
+        "lastSaveAt": 950000
+      }
+    },
+    {
+      "call": "session_end",
+      "args": {
+        "app_id": 1001
+      },
+      "answer": {
+        "appId": 1001,
+        "tracking": false,
+        "saved": false,
+        "savesSeen": 0
+      }
+    },
+    {
+      "call": "session_check",
+      "args": {
+        "app_id": 2000
+      },
+      "answer": {
+        "appId": 2000,
+        "tracking": false,
+        "saved": false,
+        "savesSeen": 0
+      }
+    },
+    {
+      "touch": "{home}/.local/share/Steam/steamapps/appmanifest_3000.acf",
+      "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"3000\"\n\t\"installdir\"\t\t\"Uninstalled\"\n}\n"
+    },
+    {
+      "call": "saves",
+      "args": {
+        "app_id": 3000
+      },
+      "answer": {
+        "appId": 3000,
+        "installed": true,
+        "known": true,
+        "proton": false,
+        "steamIds": [
+          3000
+        ],
+        "files": 0,
+        "bytes": 0,
+        "lastSaveAt": null,
+        "places": [],
+        "complete": true
+      }
+    },
+    {
+      "server": "offline"
+    },
+    {
+      "call": "refresh",
+      "args": {
+        "force": true
+      },
+      "answer": {
+        "list": "ready",
+        "checkedAt": 1604800000,
+        "updatedAt": 1000000000,
+        "known": 3,
+        "installed": 3,
+        "usedBytes": true,
+        "budgetBytes": 33554432,
+        "problem": true,
+        "steamFound": true,
+        "fetched": "failed"
+      }
+    },
+    {
+      "call": "saves",
+      "args": {
+        "app_id": 1001,
+        "extra": 1
+      },
+      "answer": {
+        "error": true
+      }
+    },
+    {
+      "call": "saves",
+      "args": {},
+      "answer": {
+        "error": true
+      }
+    },
+    {
+      "call": "session_start",
+      "args": {
+        "app_id": 2000
+      },
+      "answer": {
+        "appId": 2000,
+        "installed": true,
+        "known": true,
+        "proton": false,
+        "steamIds": [
+          2000,
+          2002
+        ],
+        "files": 3,
+        "bytes": 11,
+        "lastSaveAt": 820000,
+        "places": [
+          "{home}/.local/share/native-game/slot*.json",
+          "{home}/.local/share/Steam/steamapps/common/NativeGame/save"
+        ],
+        "complete": true,
+        "tracking": true
+      }
+    },
+    {
+      "call": "clear",
+      "answer": {
+        "list": "missing",
+        "checkedAt": null,
+        "updatedAt": null,
+        "known": 0,
+        "installed": 3,
+        "usedBytes": false,
+        "budgetBytes": 33554432,
+        "problem": false,
+        "steamFound": true
+      }
+    }
+  ]
+}

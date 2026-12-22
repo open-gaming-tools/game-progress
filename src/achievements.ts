@@ -92,8 +92,7 @@ export function chooseAchievements(
 
 /**
  * The achievements a consumer shows, from the steam library's capability. It only marks a hidden
- * achievement: hiding its name, keeping the bar after Reentry and showing the bar at all are the
- * consumer's settings.
+ * achievement: hiding its name and showing the bar at all are the consumer's settings.
  * @example
  * const provider = createAchievementsProvider({ source: createAppStore() });
  * const game = await provider.read(367520); // { unlocked: 12, total: 63, marks: [...] }

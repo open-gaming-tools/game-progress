@@ -1,0 +1,330 @@
+{
+  "yaml": [
+    {
+      "text": "a: \"tab\\tquote\\\" \\u00e9\"\nb: true\nc: -3\nd: two words\n",
+      "read": {
+        "value": {
+          "a": "tab\tquote\" é",
+          "b": true,
+          "c": -3,
+          "d": "two words"
+        }
+      }
+    },
+    {
+      "text": "a:\n- 1\n- 2\nb: x\n",
+      "read": {
+        "value": {
+          "a": [1, 2],
+          "b": "x"
+        }
+      }
+    },
+    {
+      "text": "a:\n  - x: 1\n    y: 2\n  -\n    - z\n  - {}\n  - []\n",
+      "read": {
+        "value": {
+          "a": [
+            {
+              "x": 1,
+              "y": 2
+            },
+            ["z"],
+            {},
+            []
+          ]
+        }
+      }
+    },
+    {
+      "text": "e: 'it''s'\nf: ~\ng: null\nh: False\ni: \"\\x41\\U0001F600\\N\\_\\e\"\n",
+      "read": {
+        "value": {
+          "e": "it's",
+          "f": null,
+          "g": null,
+          "h": false,
+          "i": "A😀 \u001b"
+        }
+      }
+    },
+    {
+      "text": "\"quoted key\": 1\n\"with: colon\":\n  k: v\n",
+      "read": {
+        "value": {
+          "quoted key": 1,
+          "with: colon": {
+            "k": "v"
+          }
+        }
+      }
+    },
+    {
+      "text": "key:\n",
+      "read": {
+        "value": {
+          "key": null
+        }
+      }
+    },
+    {
+      "text": "# only a comment\n---\n",
+      "read": {
+        "value": null
+      }
+    },
+    {
+      "text": "a:\n  b: 1\nc: 2\n...\n",
+      "read": {
+        "value": {
+          "a": {
+            "b": 1
+          },
+          "c": 2
+        }
+      }
+    },
+    {
+      "text": "a: x\r\nb: y\rc: z\n",
+      "read": {
+        "value": {
+          "a": "x",
+          "b": "y",
+          "c": "z"
+        }
+      }
+    },
+    {
+      "text": "a: &anchor 1\n",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "a: |\n  text\n",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "a: [1, 2]\n",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "a: \"open\n",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "a:\n  b: 1\n    c: 2\n",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "a: \"\\q\"\n",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "x\n",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "\"k\" 1\n",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "a: 'open\n",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "a: \"b\" c\n",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "- 1\n- two\n",
+      "read": {
+        "value": [1, "two"]
+      }
+    },
+    {
+      "text": "a: !tag x\n",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "a: *ref\n",
+      "read": {
+        "refused": true
+      }
+    }
+  ],
+  "vdf": [
+    {
+      "text": "\"Top\"\n{\n  // note\n  \"Path\"  \"C:\\\\Games\"\n  \"inner\" { \"Key\" \"v\" }\n}\n",
+      "read": {
+        "value": {
+          "Top": {
+            "Path": "C:\\Games",
+            "inner": {
+              "Key": "v"
+            }
+          }
+        }
+      }
+    },
+    {
+      "text": "﻿\"a\" \"1\"\n\"b\" { }\n# a hash line\n\"a\" \"3\"\n",
+      "read": {
+        "value": {
+          "a": "3",
+          "b": {}
+        }
+      }
+    },
+    {
+      "text": "bare words { \"x\" \"\\q\\n\" }\n",
+      "read": {
+        "value": {
+          "bare": "words",
+          "{": "x",
+          "\\q\n": "}"
+        }
+      }
+    },
+    {
+      "text": "\"a\" { \"b\" \"c\"",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "}",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "\"a\"",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "\"a",
+      "read": {
+        "refused": true
+      }
+    },
+    {
+      "text": "",
+      "read": {
+        "value": {}
+      }
+    }
+  ],
+  "select": {
+    "wanted": [1001, 2002, 3000, 4000, 9999],
+    "found": {
+      "1001": {
+        "title": "A Proton Game",
+        "steamIds": [1001],
+        "installDirs": ["ProtonGame"],
+        "files": [
+          {
+            "path": "<winLocalAppData>/Maker/ProtonGame/Saves/*.sav",
+            "tags": ["save"],
+            "when": [
+              {
+                "os": "windows",
+                "store": "steam"
+              }
+            ]
+          },
+          {
+            "path": "<winAppData>/Maker/ProtonGame/settings.ini",
+            "tags": ["config"],
+            "when": [
+              {
+                "os": "windows"
+              }
+            ]
+          },
+          {
+            "path": "<home>/Library/ProtonGame",
+            "tags": [],
+            "when": [
+              {
+                "os": "mac"
+              }
+            ]
+          }
+        ]
+      },
+      "2002": {
+        "title": "A Native Game",
+        "steamIds": [2000, 2002],
+        "installDirs": ["NativeGame"],
+        "files": [
+          {
+            "path": "<xdgData>/native-game/slot*.json",
+            "tags": ["save"],
+            "when": [
+              {
+                "os": "linux"
+              }
+            ]
+          },
+          {
+            "path": "<base>/save",
+            "tags": ["save"],
+            "when": []
+          }
+        ]
+      },
+      "3000": {
+        "title": "An Uninstalled Game: \"Quoted\"",
+        "steamIds": [3000],
+        "installDirs": [],
+        "files": [
+          {
+            "path": "<winDocuments>/Uninstalled",
+            "tags": ["save"],
+            "when": []
+          }
+        ]
+      },
+      "4000": {
+        "title": "Another Store Only",
+        "steamIds": [4000],
+        "installDirs": [],
+        "files": [
+          {
+            "path": "<winAppData>/Elsewhere",
+            "tags": [],
+            "when": [
+              {
+                "os": "windows",
+                "store": "gog"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

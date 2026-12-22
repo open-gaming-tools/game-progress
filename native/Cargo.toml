@@ -1,0 +1,43 @@
+[package]
+name = "ogt-game-progress"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Where an installed Steam game keeps its saves and what each session changed in them"
+license = "MIT"
+authors = ["Jonathan Santos"]
+repository = "https://github.com/open-gaming-tools/game-progress"
+publish = false
+
+[lib]
+name = "ogt_game_progress"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ogt-game-progress"
+path = "src/main.rs"
+
+[dependencies]
+indexmap = "2"
+tempfile = "3"
+# Map order kept, as the engine writes and reads its files in the order it was given.
+serde_json = { version = "1", features = ["preserve_order"] }
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+# Blocking HTTPS over rustls with the bundled Mozilla roots; no proxies read from the environment.
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+cognitive_complexity = "deny"
+uninlined_format_args = "warn"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

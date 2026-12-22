@@ -58,11 +58,13 @@ export function readStatus(value: unknown): SavesListStatus {
   };
 }
 
+/** A refresh as the engine answers it; an unknown `fetched` reads as `failed`. */
 export function readRefresh(value: unknown): SavesListRefresh {
   const fetched = record(value).fetched as SavesListFetch;
   return { ...readStatus(value), fetched: FETCHES.includes(fetched) ? fetched : "failed" };
 }
 
+/** A game's saves as the engine answers them; `steamIds` always starts with the game's own id. */
 export function readSaves(value: unknown, appId: number): GameSaves {
   const r = record(value);
   const own = num(r.appId, appId);
@@ -80,10 +82,12 @@ export function readSaves(value: unknown, appId: number): GameSaves {
   };
 }
 
+/** A session's first look as the engine answers it. */
 export function readSessionStart(value: unknown, appId: number): SessionStart {
   return { ...readSaves(value, appId), tracking: flag(record(value).tracking) };
 }
 
+/** A session's changes as the engine answers them. */
 export function readSession(value: unknown, appId: number): SessionSaves {
   const r = record(value);
   return {
@@ -100,8 +104,8 @@ export function readSession(value: unknown, appId: number): SessionSaves {
 }
 
 /**
- * Layers 1 and 2 through the plugin's backend, which runs the Python engine
- * (`ogt_game_progress.GameProgress`). Answers are read tolerantly: a field that does not read
+ * Layers 1 and 2 through the plugin's backend, where either engine answers (`ogt-game-progress`
+ * or `ogt_game_progress.GameProgress`). Answers are read tolerantly: a field that does not read
  * takes its empty value, so an older engine never breaks the frontend.
  * @example
  * const saves = createSavesClient((method, args) => call(method, args));
