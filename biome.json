@@ -11,6 +11,7 @@
       "!**/dist",
       "!**/coverage",
       "!api",
+      "!fixtures",
       "!**/*.tgz",
       "!**/pnpm-lock.yaml",
       "!**/*.md"

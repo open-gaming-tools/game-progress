@@ -1,7 +1,7 @@
 /**
- * The contract every consumer of the OGT Game Progress reads: a plugin calls the engine through
- * its own backend; a host's provider is a thin adapter that answers the same `SavesSource` and
- * `AchievementsProvider`. Times are milliseconds since the epoch.
+ * The contract every consumer of the OGT Game Progress reads: a plugin calls either engine (Rust
+ * or Python) through its own backend; a host's provider is a thin adapter that answers the same
+ * `SavesSource` and `AchievementsProvider`. Times are milliseconds since the epoch.
  * @packageDocumentation
  */
 
@@ -19,7 +19,7 @@ export interface SavesListStatus {
   readonly installed: number;
   /** What the OGT folder takes on the disk. */
   readonly usedBytes: number;
-  /** The plan's ceiling for that folder. */
+  /** The ceiling for that folder. */
   readonly budgetBytes: number;
   /** Why the last check or reading failed, in English; null when it did not. */
   readonly problem: string | null;

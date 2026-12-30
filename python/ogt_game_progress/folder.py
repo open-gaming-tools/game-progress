@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-# The plan's ceiling for the folder; `GameProgress.status` reports the use against it.
+# The ceiling for the folder; `GameProgress.status` reports the use against it.
 BUDGET_BYTES = 32 * 1024 * 1024
 
 

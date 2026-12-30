@@ -11,61 +11,10 @@ import os
 import urllib.error
 from pathlib import Path
 
-MANIFEST = """\
----
-A Proton Game:
-  files:
-    "<winLocalAppData>/Maker/ProtonGame/Saves/*.sav":
-      tags:
-        - save
-      when:
-        - os: windows
-          store: steam
-    "<winAppData>/Maker/ProtonGame/settings.ini":
-      tags:
-        - config
-      when:
-        - os: windows
-    "<home>/Library/ProtonGame":
-      when:
-        - os: mac
-  installDir:
-    ProtonGame: {}
-  steam:
-    id: 1001
-A Native Game:
-  files:
-    "<xdgData>/native-game/slot*.json":
-      tags:
-        - save
-      when:
-        - os: linux
-    "<base>/save":
-      tags:
-        - save
-  id:
-    steamExtra:
-      - 2002
-  installDir:
-    NativeGame: {}
-  steam:
-    id: 2000
-"An Uninstalled Game: \\"Quoted\\"":
-  files:
-    "<winDocuments>/Uninstalled":
-      tags:
-        - save
-  steam:
-    id: 3000
-Another Store Only:
-  files:
-    "<winAppData>/Elsewhere":
-      when:
-        - os: windows
-          store: gog
-  steam:
-    id: 4000
-"""
+# The synthetic manifest the Rust engine reads too.
+MANIFEST = (Path(__file__).resolve().parents[2] / "fixtures" / "manifest.yaml").read_text(
+    encoding="utf-8"
+)
 
 
 def touch(path: Path, text: str = "x", mtime: float | None = None) -> Path:
