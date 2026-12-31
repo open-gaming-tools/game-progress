@@ -2,7 +2,7 @@
 //! user's games only.
 //!
 //! The manifest is never shipped: the engine downloads it from its official address, with the
-//! ETag its README asks tools to use, keeps a compressed copy in the OGT folder and, from it, the
+//! ETag its README asks tools to use, keeps a compressed copy in its folder and, from it, the
 //! entries of the games installed here. Credits are in `NOTICE.md`.
 
 use std::collections::VecDeque;

@@ -32,9 +32,9 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "bitflags"
-version = "2.13.3"
+version = "2.13.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b5a669bcc736fea33ebf6dd91582933f8a3a409fec6b08e0a36d401736a86a6"
+checksum = "c2d47281998f4d2ec3a63acf067df95af90e24463102b0e318f2bc3a979722cf"
 
 [[package]]
 name = "bytes"
@@ -117,6 +117,17 @@ name = "foldhash"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
+name = "game-progress"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "indexmap",
+ "serde_json",
+ "tempfile",
+ "ureq",
+]
 
 [[package]]
 name = "getrandom"
@@ -211,17 +222,6 @@ name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
-
-[[package]]
-name = "ogt-game-progress"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "indexmap",
- "serde_json",
- "tempfile",
- "ureq",
-]
 
 [[package]]
 name = "once_cell"

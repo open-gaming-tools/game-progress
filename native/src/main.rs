@@ -1,10 +1,10 @@
-//! `ogt-game-progress`: the engine as a backend over standard input and output.
+//! `game-progress`: the engine as a backend over standard input and output.
 
 use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use ogt_game_progress::{GameProgress, protocol};
+use game_progress::{GameProgress, protocol};
 
 fn main() -> ExitCode {
     let Some(home) = std::env::var_os("HOME")

@@ -24,19 +24,17 @@ pnpm add @open-gaming-tools/game-progress
 ```
 
 No runtime dependencies. The TypeScript side is ESM only, with its type declarations. The package
-also ships the engine twice, with the same answers and the same files on the device: in Rust
-(`native/`, built by the plugin) and in Python (`python/ogt_game_progress/`, standard library only,
-Python 3.11+).
+also ships the engine as a Rust crate in `native/`, built by the plugin.
 
 ## The engine
 
-Both engines read Steam's library files and the save places of the manifest, and keep what they
-learn in one folder on the device, so two plugins, or the two engines, can share it.
+The engine reads Steam's library files and the save places of the manifest, and keeps what it
+learns in one folder on the device, so two plugins can share it.
 
-### In Rust
+### The binary
 
-`native/` is a crate with a binary, `ogt-game-progress`, that answers one JSON request per line on
-standard input with one reply per line on standard output, and logs on standard error:
+`game-progress` answers one JSON request per line on standard input with one reply per line on
+standard output, and logs on standard error:
 
 ```bash
 RUSTFLAGS="--remap-path-prefix=$HOME=~" cargo build --release \
@@ -53,19 +51,25 @@ The path prefix keeps the build machine's folders out of the binary.
 The methods are `game_progress_status`, `game_progress_refresh` (`every_days`, `force`),
 `game_progress_saves`, `game_progress_session_start`, `game_progress_session_check`,
 `game_progress_session_end` (each with `app_id`) and `game_progress_clear`. The arguments are named;
-the backend ends when its input does. The crate's library gives the same engine to a backend written
-in Rust (`ogt_game_progress::GameProgress`).
+the backend ends when its input does.
 
-### In Python
+### The library
 
-```python
-from ogt_game_progress import GameProgress
+A backend written in Rust takes the crate by path and calls the engine directly:
 
-engine = GameProgress()            # folder: ~/.local/share/open-gaming-tools/game-progress
-engine.refresh(every_days=7)       # downloads the manifest when due (ETag), keeps your games' part
-engine.session_start(367520)       # the session's first look
-engine.session_check(367520)       # {"saved": True, "savesSeen": 1, ...}
-engine.session_end(367520)         # the session's changes; the look is dropped
+```toml
+[dependencies]
+game-progress = { path = "node_modules/@open-gaming-tools/game-progress/native" }
+```
+
+```rust
+use game_progress::GameProgress;
+
+let engine = GameProgress::new(&home); // folder: ~/.local/share/open-gaming-tools/game-progress
+engine.refresh(7, false);              // downloads the manifest when due (ETag)
+engine.session_start(367520);          // the session's first look
+engine.session_check(367520);          // {"saved": true, "savesSeen": 1, ...}
+engine.session_end(367520);            // the session's changes; the look is dropped
 ```
 
 Every answer is plain JSON with the names of `src/contract.ts`. Times are milliseconds since the
@@ -82,10 +86,10 @@ const achievements = createAchievementsProvider({ source: createAppStore() });
 const game = await achievements.read(367520, { recent: 3, nearest: 3 });
 ```
 
-`SavesSource` and `AchievementsProvider` are the contract. `createSavesClient` reaches either
+`SavesSource` and `AchievementsProvider` are the contract. `createSavesClient` reaches the
 engine through the plugin's backend. The achievements come from any source with an
 `achievements(appId)` method, such as the app store of `@open-gaming-tools/steam` 0.6.0 or later.
-A host without either engine answers the same contract with a thin adapter.
+A host without the engine answers the same contract with a thin adapter.
 
 ## The folder on the device
 
@@ -98,7 +102,7 @@ open session's first look. The folder's ceiling is 32 MB; `status()` reports the
 - Registry keys (saves some games keep in the Windows registry of the prefix) are not read.
 - Games added outside the store are not read (`shortcuts.vdf` is binary).
 - A game's own `.ludusavi.yaml` (secondary manifest) is not read.
-- The engines work where Steam keeps its libraries in the home folder: Linux, the Steam Deck
+- The engine works where Steam keeps its libraries in the home folder: Linux, the Steam Deck
   included.
 - A session counts at least the saves it saw: two saves between two checks count as one.
 

@@ -1,4 +1,4 @@
-//! OGT Game Progress, layers 1 and 2: where an installed Steam game keeps its saves (from the
+//! Game Progress, layers 1 and 2: where an installed Steam game keeps its saves (from the
 //! save-places manifest, with Windows paths placed in the game's Proton prefix) and what each
 //! session changed in them (sizes and modification times only). Nothing is written to a save.
 

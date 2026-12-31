@@ -20,7 +20,7 @@ impl fmt::Display for VdfError {
     }
 }
 
-/// Space as Python's `str.isspace` sees it, so both engines split the same text alike.
+/// Unicode white space and the four separator controls (`\u{1c}` to `\u{1f}`) split tokens.
 pub fn is_space(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }

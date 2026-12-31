@@ -10,7 +10,7 @@ import type {
 
 /**
  * A call to the plugin's backend: the method's name and its named arguments. On a plugin
- * platform, its call to the backend; anywhere else, whatever reaches the Python engine.
+ * platform, its call to the backend; anywhere else, whatever reaches the engine.
  */
 export type BackendCall = (
   method: string,
@@ -104,9 +104,9 @@ export function readSession(value: unknown, appId: number): SessionSaves {
 }
 
 /**
- * Layers 1 and 2 through the plugin's backend, where either engine answers (`ogt-game-progress`
- * or `ogt_game_progress.GameProgress`). Answers are read tolerantly: a field that does not read
- * takes its empty value, so an older engine never breaks the frontend.
+ * Layers 1 and 2 through the plugin's backend, where the engine answers (the `game-progress`
+ * binary or `game_progress::GameProgress`). Answers are read tolerantly: a field that does not
+ * read takes its empty value, so an older engine never breaks the frontend.
  * @example
  * const saves = createSavesClient((method, args) => call(method, args));
  * await saves.refresh({ everyDays: 7 });

@@ -1,5 +1,5 @@
-//! The fixtures in `fixtures/` that the Python engine reads too: the same calls give the same
-//! answers, and the readers take and refuse the same texts.
+//! The fixtures in `fixtures/`: the calls give the answers they hold, and the readers take and
+//! refuse the texts they list.
 
 use std::cell::Cell;
 use std::fs::{self, File};
@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, UNIX_EPOCH};
 
-use ogt_game_progress::manifest::{self, Answer, Fetch};
-use ogt_game_progress::places::Device;
-use ogt_game_progress::vdf::{self, Node};
-use ogt_game_progress::{GameProgress, protocol, steam_library, yaml};
+use game_progress::manifest::{self, Answer, Fetch};
+use game_progress::places::Device;
+use game_progress::vdf::{self, Node};
+use game_progress::{GameProgress, protocol, steam_library, yaml};
 use serde_json::{Map, Value, json};
 
 const START: f64 = 1_000_000.0;
@@ -123,7 +123,7 @@ impl Player {
     fn engine(&self) -> GameProgress {
         let clock = Rc::clone(&self.clock);
         GameProgress {
-            folder: self.home.join("ogt"),
+            folder: self.home.join("data"),
             device: Device {
                 home: self.home.clone(),
                 user: "deck".into(),

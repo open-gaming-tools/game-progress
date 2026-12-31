@@ -1,8 +1,7 @@
-//! The engine a backend calls: layers 1 and 2 of the OGT Game Progress.
+//! The engine a backend calls: layers 1 and 2 of Game Progress.
 //!
 //! Every method answers plain JSON with the names of the TypeScript contract (`src/contract.ts`),
-//! the same answers and the same files as the Python engine, so either can serve a consumer and
-//! both can share the OGT folder. Times are milliseconds since the epoch.
+//! so a consumer reads it as it is. Times are milliseconds since the epoch.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -62,7 +61,7 @@ pub struct GameProgress {
 }
 
 impl GameProgress {
-    /// The engine over this home folder, the OGT folder in its default place.
+    /// The engine over this home folder, its own folder in the default place.
     pub fn new(home: &Path) -> GameProgress {
         GameProgress {
             folder: store::default_folder(home),

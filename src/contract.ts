@@ -1,7 +1,7 @@
 /**
- * The contract every consumer of the OGT Game Progress reads: a plugin calls either engine (Rust
- * or Python) through its own backend; a host's provider is a thin adapter that answers the same
- * `SavesSource` and `AchievementsProvider`. Times are milliseconds since the epoch.
+ * The contract every consumer of Game Progress reads: a plugin calls the Rust engine through its
+ * own backend; a host's provider is a thin adapter that answers the same `SavesSource` and
+ * `AchievementsProvider`. Times are milliseconds since the epoch.
  * @packageDocumentation
  */
 
@@ -17,7 +17,7 @@ export interface SavesListStatus {
   readonly known: number;
   /** Installed Steam games found on the device. */
   readonly installed: number;
-  /** What the OGT folder takes on the disk. */
+  /** What the engine's folder takes on the disk. */
   readonly usedBytes: number;
   /** The ceiling for that folder. */
   readonly budgetBytes: number;
