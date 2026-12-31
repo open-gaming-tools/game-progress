@@ -39,7 +39,6 @@ const TYPES = [
   "SessionSaves",
   "SessionStart",
 ];
-const PYTHON = ["engine", "folder", "manifest", "places", "signals", "steam_library", "vdf"];
 const RUST = ["engine", "folder", "lib", "main", "manifest", "pattern", "places", "protocol"];
 const RUST_MORE = ["signals", "steam_library", "vdf", "yaml"];
 
@@ -53,15 +52,7 @@ const saves = createSavesClient(async () => ({}));
 export const used = [createAchievementsProvider({ source }), saves.status()];
 `;
 
-// The Python engine of the package, alone, over an empty home folder.
-const ENGINE = `
-import json, sys, tempfile
-from pathlib import Path
-sys.path.insert(0, sys.argv[1])
-from ogt_game_progress import GameProgress
-home = Path(tempfile.mkdtemp())
-print(json.dumps(GameProgress(folder=home / "ogt", home=home).status()))
-`;
+const STATUS = '{"id": 1, "method": "game_progress_status", "args": {}}\n';
 
 const node = (args: string[]) =>
   execFileSync("node", args, { cwd: folder, encoding: "utf8", stdio: "pipe" });
@@ -112,17 +103,14 @@ beforeAll(() => {
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 describe("the packed package", () => {
-  it("holds the builds, both engines' sources and the docs, and no test or bytecode", () => {
+  it("holds the builds, the engine's sources and the docs, and no test", () => {
     const dist = ["achievements", "contract", "index", "saves"].flatMap((e) =>
       ["d.ts", "js"].map((x) => `dist/${e}.${x}`),
-    );
-    const python = ["__init__", ...PYTHON, "yaml_subset"].map(
-      (m) => `python/ogt_game_progress/${m}.py`,
     );
     const rust = [...RUST, ...RUST_MORE].map((m) => `native/src/${m}.rs`);
     const crate = ["native/Cargo.lock", "native/Cargo.toml", "native/clippy.toml"];
     const docs = ["CHANGELOG.md", "LICENSE", "NOTICE.md", "README.md"];
-    const all = [...docs, ...dist, ...python, ...rust, ...crate, "package.json"];
+    const all = [...docs, ...dist, ...rust, ...crate, "package.json"];
     expect(packed).toEqual(all.sort());
   });
 
@@ -143,9 +131,22 @@ describe("the packed package", () => {
     expect(typeErrors(join(folder, "consumer.mts"))).toEqual([]);
   }, 30_000);
 
-  it("gives the Python engine's answer from the installed files", () => {
-    const python = join(installed, "python");
-    const out = execFileSync("python3", ["-I", "-B", "-c", ENGINE, python], { encoding: "utf8" });
-    expect(JSON.parse(out)).toMatchObject({ list: "missing", known: 0, steamFound: false });
-  });
+  it("builds the engine from the installed files and answers over an empty home", () => {
+    const target = join(folder, "target");
+    const crate = join(installed, "native", "Cargo.toml");
+    execFileSync("cargo", ["build", "--locked", "--quiet", "--manifest-path", crate], {
+      env: { ...process.env, CARGO_TARGET_DIR: target },
+      stdio: "pipe",
+    });
+    const home = join(folder, "home");
+    mkdirSync(home);
+    const env = { PATH: process.env.PATH, HOME: home };
+    const binary = join(target, "debug", "game-progress");
+    const out = execFileSync(binary, { input: STATUS, env, encoding: "utf8" });
+    expect(JSON.parse(out)).toMatchObject({
+      id: 1,
+      ok: true,
+      result: { list: "missing", known: 0, steamFound: false },
+    });
+  }, 300_000);
 });

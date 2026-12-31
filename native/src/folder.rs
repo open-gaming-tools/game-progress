@@ -1,4 +1,4 @@
-//! The OGT's own folder on the device, shared by every program that uses the library.
+//! The engine's own folder on the device, shared by every program that uses the library.
 //!
 //! `$XDG_DATA_HOME/open-gaming-tools/game-progress` (on a Deck, `~/.local/share/…`). It keeps the
 //! compressed manifest, the entries of the user's games and the looks taken at the start of a

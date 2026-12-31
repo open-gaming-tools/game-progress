@@ -33,7 +33,7 @@ fn start_of(content: &[char]) -> String {
     content.iter().take(40).collect()
 }
 
-/// Lines as Python's `str.splitlines` cuts them, so both engines see the same lines.
+/// The text cut at every Unicode line break, the separator controls included; `\r\n` is one break.
 pub fn split_lines(text: &str) -> Vec<&str> {
     let mut lines = Vec::new();
     let mut start = 0;

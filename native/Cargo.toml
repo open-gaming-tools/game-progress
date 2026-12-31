@@ -1,8 +1,8 @@
 [package]
-name = "ogt-game-progress"
+name = "game-progress"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.89"
 description = "Where an installed Steam game keeps its saves and what each session changed in them"
 license = "MIT"
 authors = ["Jonathan Santos"]
@@ -10,11 +10,11 @@ repository = "https://github.com/open-gaming-tools/game-progress"
 publish = false
 
 [lib]
-name = "ogt_game_progress"
+name = "game_progress"
 path = "src/lib.rs"
 
 [[bin]]
-name = "ogt-game-progress"
+name = "game-progress"
 path = "src/main.rs"
 
 [dependencies]

@@ -1,6 +1,5 @@
-//! Glob patterns over the disk, with the rules the Python engine's `glob.iglob(recursive=True)`
-//! follows: `*`, `?` and `[...]` inside one name, `**` for any depth, and names that start with a
-//! dot left out unless the pattern names them so.
+//! Glob patterns over the disk: `*`, `?` and `[...]` inside one name, `**` for any depth, and
+//! names that start with a dot left out unless the pattern names them so.
 
 use std::fs;
 use std::path::Path;

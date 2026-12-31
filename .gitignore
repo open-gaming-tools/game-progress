@@ -5,5 +5,4 @@ coverage
 *.tgz
 *.tsbuildinfo
 .env
-__pycache__/
 native/target/
