@@ -3,12 +3,14 @@
 //! Only names, sizes and modification times are read. A save is never opened, copied or changed.
 
 use std::fs::{self, Metadata};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use indexmap::IndexMap;
 use serde_json::{Map, Value};
 
 use crate::pattern;
+use crate::places::{Place, Search};
+use crate::reach::{Reach, inside, is_link};
 
 /// Past these, a game's search stops: a pattern that matches a whole drive is a manifest error.
 pub const MAX_FILES: usize = 4000;
@@ -21,7 +23,11 @@ pub type Snapshot = IndexMap<String, (i64, i64)>;
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Found {
     pub files: Snapshot,
+    /// The patterns that found files.
     pub places: Vec<String>,
+    /// Every pattern of the search, in order: two looks compare only when these are the same.
+    pub searched: Vec<String>,
+    /// Whether the search looked at everything it found.
     pub complete: bool,
 }
 
@@ -40,101 +46,106 @@ fn mtime_ns(info: &Metadata) -> i64 {
     since.map_or(0, |d| d.as_nanos() as i64)
 }
 
-fn add_file(path: String, files: &mut Snapshot) {
-    let Ok(info) = fs::symlink_metadata(&path) else {
-        return;
-    };
-    files.insert(path, (info.len() as i64, mtime_ns(&info)));
-}
-
-fn join(dir: &str, name: &str) -> String {
-    if dir.ends_with('/') {
-        format!("{dir}{name}")
-    } else {
-        format!("{dir}/{name}")
+// False when the file would be one too many.
+fn add_file(path: &Path, info: &Metadata, files: &mut Snapshot) -> bool {
+    let name = path.to_string_lossy().into_owned();
+    if files.len() >= MAX_FILES && !files.contains_key(&name) {
+        return false;
     }
+    files.insert(name, (info.len() as i64, mtime_ns(info)));
+    true
 }
 
-fn separators(path: &str) -> usize {
-    path.matches('/').count()
-}
-
-// The folder's entries, folders (symlinked ones included) apart from the rest.
-fn listing(dir: &str) -> (Vec<String>, Vec<String>) {
-    let Ok(read) = fs::read_dir(dir) else {
-        return (Vec::new(), Vec::new());
-    };
-    read.flatten()
-        .map(|e| {
-            (
-                join(dir, &e.file_name().to_string_lossy()),
-                e.path().is_dir(),
-            )
-        })
-        .fold(
-            (Vec::new(), Vec::new()),
-            |(mut dirs, mut names), (path, folder)| {
-                if folder {
-                    dirs.push(path)
-                } else {
-                    names.push(path)
-                }
-                (dirs, names)
-            },
-        )
-}
-
-fn is_link(path: &str) -> bool {
-    fs::symlink_metadata(path).is_ok_and(|m| m.is_symlink())
-}
-
-// A folder taken whole, top-down, symlinked folders not followed, at most `MAX_DEPTH` deep.
-fn gather(current: &str, start: usize, files: &mut Snapshot) -> bool {
-    let (dirs, names) = listing(current);
-    for name in names {
-        if files.len() >= MAX_FILES {
-            return false;
-        }
-        add_file(name, files);
+// The folders to go down to; a link is not followed, and is noted when it leads out of `top`.
+fn without_links(mut dirs: Vec<PathBuf>, top: &Path, reach: &Reach) -> Vec<PathBuf> {
+    let leads_out = |dir: &PathBuf| is_link(dir) && inside(dir, top).is_none();
+    if dirs.iter().any(leads_out) {
+        reach.miss();
     }
-    if separators(current) - start >= MAX_DEPTH {
+    dirs.retain(|dir| !is_link(dir));
+    dirs
+}
+
+// A folder on the way down from `top`, which is taken whole, at most `depth` deeper.
+fn gather(folder: &Path, top: &Path, depth: usize, reach: &Reach, files: &mut Snapshot) -> bool {
+    let (dirs, names): (Vec<PathBuf>, Vec<PathBuf>) = pattern::entries(folder, reach)
+        .into_iter()
+        .map(|(_, path)| path)
+        .partition(|path| path.is_dir());
+    let dirs = without_links(dirs, top, reach);
+    let mut kept = names
+        .iter()
+        .filter(|name| reach.keeps(name))
+        .filter_map(|name| Some((name, reach.read(fs::metadata(name))?)))
+        .filter(|(_, info)| info.is_file());
+    if !kept.all(|(name, info)| add_file(name, &info, files)) {
+        return false;
+    }
+    if depth == 0 {
+        note_deeper(&dirs, reach);
         return true;
     }
     dirs.iter()
-        .filter(|d| !is_link(d))
-        .all(|d| gather(d, start, files))
+        .all(|dir| gather(dir, top, depth - 1, reach, files))
 }
 
-fn take(found: &str, files: &mut Snapshot) -> bool {
-    let path = Path::new(found);
-    if path.is_dir() && !is_link(found) {
-        return gather(found, separators(found.trim_end_matches('/')), files);
+fn note_deeper(dirs: &[PathBuf], reach: &Reach) {
+    if dirs
+        .iter()
+        .any(|dir| !pattern::entries(dir, reach).is_empty())
+    {
+        reach.miss();
     }
-    if path.is_file() {
-        add_file(found.to_string(), files);
-    }
-    files.len() < MAX_FILES
 }
 
-/// Every file the patterns match, folders taken whole; stops at `MAX_FILES`.
-pub fn find(patterns: &[String]) -> Found {
+// The folder to take whole for one that was found; none for a link that leads out of reach or to
+// a folder the link is in, nor for a shared folder, which is never one game's.
+fn opened(found: &Path, reach: &Reach) -> Option<PathBuf> {
+    let real = reach.folder(found)?;
+    let is_around = |parent: &Path| is_link(found) && parent.starts_with(&real);
+    if found.parent().is_some_and(is_around) {
+        reach.miss();
+        return None;
+    }
+    reach.may_take(&real).then_some(real)
+}
+
+fn take(found: &Path, reach: &Reach, files: &mut Snapshot) -> bool {
+    match reach.read(fs::metadata(found)) {
+        Some(info) if info.is_dir() => opened(found, reach)
+            .is_none_or(|folder| gather(&folder, &folder, MAX_DEPTH, reach, files)),
+        Some(info) if info.is_file() => add_file(found, &info, files),
+        _ => true,
+    }
+}
+
+// False when the search may not go on.
+fn take_place(place: &Place, reach: &Reach, files: &mut Snapshot) -> bool {
+    let mut matched = pattern::glob(&place.start, &place.rest, reach);
+    matched.sort();
+    matched.iter().all(|path| take(path, reach, files)) && !reach.is_spent()
+}
+
+/// Every file the search's patterns match, folders taken whole; stops at `MAX_FILES`, or once the
+/// search has done all the work it may.
+pub fn find(search: &Search) -> Found {
     let mut found = Found {
+        searched: search.places.iter().map(Place::pattern).collect(),
         complete: true,
         ..Found::default()
     };
-    for pattern in patterns {
+    found.searched.sort();
+    for place in &search.places {
         let before = found.files.len();
-        let mut matched = pattern::glob(pattern);
-        matched.sort();
-        if !matched.iter().all(|m| take(m, &mut found.files)) {
-            found.places.push(pattern.clone());
-            found.complete = false;
-            return found;
+        found.complete = take_place(place, &search.reach, &mut found.files);
+        if found.files.len() > before || !found.complete {
+            found.places.push(place.pattern());
         }
-        if found.files.len() > before {
-            found.places.push(pattern.clone());
+        if !found.complete {
+            break;
         }
     }
+    found.complete &= search.reach.is_whole();
     found
 }
 

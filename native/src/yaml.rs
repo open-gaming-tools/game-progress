@@ -23,6 +23,10 @@ impl fmt::Display for FormatError {
 type Result<T> = std::result::Result<T, FormatError>;
 type Line = (usize, Vec<char>);
 
+/// The manifest's deepest line is indented by twelve spaces. Every level takes at least one, so
+/// this bounds how far the reader calls itself.
+const MAX_INDENT: usize = 64;
+
 const REFUSED_START: &[char] = &['&', '*', '|', '>', '!', '%', '@', '`', '[', '{'];
 
 fn fail<T>(text: impl Into<String>) -> Result<T> {
@@ -96,6 +100,9 @@ pub fn parse(text: &str) -> Result<Value> {
     let Some(&(indent, _)) = lines.first() else {
         return Ok(Value::Null);
     };
+    if lines.iter().any(|(indent, _)| *indent > MAX_INDENT) {
+        return fail("nested too deeply");
+    }
     let (value, end) = block(&mut lines, 0, indent)?;
     if end != lines.len() {
         return fail(format!("unexpected line {}", end + 1));
@@ -408,6 +415,20 @@ mod tests {
         ] {
             assert!(parse(text).is_err(), "{text:?}");
         }
+    }
+
+    #[test]
+    fn refuses_a_text_nested_too_deeply() {
+        let nested = |levels: usize| -> String {
+            (0..levels)
+                .map(|level| format!("{}a:\n", " ".repeat(level)))
+                .collect()
+        };
+        assert!(parse(&nested(40)).is_ok());
+        assert_eq!(
+            parse(&nested(5_000)),
+            Err(FormatError("nested too deeply".into()))
+        );
     }
 
     #[test]

@@ -9,6 +9,8 @@ use serde_json::{Value, json};
 fn replies(home: &Path, input: &str) -> Vec<Value> {
     let mut child = Command::new(env!("CARGO_BIN_EXE_game-progress"))
         .env("HOME", home)
+        .env("USERPROFILE", home)
+        .env("LOCALAPPDATA", home)
         .env_remove("XDG_DATA_HOME")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

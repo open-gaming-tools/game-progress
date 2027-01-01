@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::time::{Duration, UNIX_EPOCH};
 
 use game_progress::manifest::{self, Answer, Fetch};
-use game_progress::places::Device;
+use game_progress::places::{Device, LINUX};
 use game_progress::vdf::{self, Node};
 use game_progress::{GameProgress, protocol, steam_library, yaml};
 use serde_json::{Map, Value, json};
@@ -75,6 +75,12 @@ fn shown_field(key: &str, value: &Value, home: &str) -> Value {
     }
 }
 
+/// A resolved path with `/` between names, also on Windows.
+fn as_answers_write(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    text.trim_start_matches(r"\\?\").replace('\\', "/")
+}
+
 struct Player {
     home: PathBuf,
     clock: Rc<Cell<f64>>,
@@ -124,7 +130,9 @@ impl Player {
         let clock = Rc::clone(&self.clock);
         GameProgress {
             folder: self.home.join("data"),
+            sessions: None,
             device: Device {
+                system: LINUX,
                 home: self.home.clone(),
                 user: "deck".into(),
                 xdg_data: self.home.join(".local/share"),
@@ -157,7 +165,7 @@ fn the_engine_answers_each_call_as_the_fixture_says() {
     let scenario = load("engine.json");
     let dir = tempfile::tempdir().unwrap();
     let player = Player {
-        home: fs::canonicalize(dir.path()).unwrap(),
+        home: as_answers_write(&fs::canonicalize(dir.path()).unwrap()).into(),
         clock: Rc::new(Cell::new(START)),
         offline: Rc::new(Cell::new(false)),
     };

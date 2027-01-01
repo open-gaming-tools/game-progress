@@ -5,12 +5,15 @@
 pub mod engine;
 pub mod folder;
 pub mod manifest;
+mod owned;
 pub mod pattern;
 pub mod places;
 pub mod protocol;
+pub mod reach;
 pub mod signals;
 pub mod steam_library;
 pub mod vdf;
+mod windows;
 pub mod yaml;
 
 pub use engine::GameProgress;
