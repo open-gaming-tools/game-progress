@@ -26,6 +26,9 @@ flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # Blocking HTTPS over rustls with the bundled Mozilla roots; no proxies read from the environment.
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 
+[target.'cfg(windows)'.dependencies]
+known-folders = "=1.4.2"
+windows-registry = "=0.101.0"
 
 [lints.rust]
 unsafe_code = "forbid"

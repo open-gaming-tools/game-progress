@@ -7,11 +7,8 @@ use std::process::ExitCode;
 use game_progress::{GameProgress, protocol};
 
 fn main() -> ExitCode {
-    let Some(home) = std::env::var_os("HOME")
-        .filter(|h| !h.is_empty())
-        .map(PathBuf::from)
-    else {
-        eprintln!("HOME is not set");
+    let Some(home) = std::env::home_dir().filter(|home| *home != PathBuf::new()) else {
+        eprintln!("the home folder is not known");
         return ExitCode::from(2);
     };
     let engine = GameProgress::new(&home);

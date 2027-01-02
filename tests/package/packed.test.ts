@@ -14,6 +14,7 @@ const VALUES = [
   "chooseAchievements",
   "createAchievementsProvider",
   "createSavesClient",
+  "readCleared",
   "readRefresh",
   "readSaves",
   "readSession",
@@ -31,6 +32,7 @@ const TYPES = [
   "GameAchievements",
   "GameSaves",
   "SavesClientOptions",
+  "SavesListCleared",
   "SavesListFetch",
   "SavesListRefresh",
   "SavesListStatus",
@@ -40,7 +42,7 @@ const TYPES = [
   "SessionStart",
 ];
 const RUST = ["engine", "folder", "lib", "main", "manifest", "pattern", "places", "protocol"];
-const RUST_MORE = ["signals", "steam_library", "vdf", "yaml"];
+const RUST_MORE = ["owned", "reach", "signals", "steam_library", "vdf", "windows", "yaml"];
 
 const CONSUMER = `
 import { type AchievementsSource } from "@open-gaming-tools/game-progress";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSavesClient, readRefresh, readSaves, readSession } from "../src";
+import { createSavesClient, readCleared, readRefresh, readSaves, readSession } from "../src";
 
 describe("createSavesClient", () => {
   it("calls the backend's methods with named arguments", async () => {
@@ -44,16 +44,31 @@ describe("reading answers", () => {
       bytes: 0,
       lastSaveAt: null,
       places: [],
-      complete: true,
+      complete: false,
     });
     expect(readRefresh({ list: "ready", fetched: "weird" })).toMatchObject({
       list: "ready",
       fetched: "failed",
     });
-    expect(readSession({ saved: "yes", savesSeen: 2 }, 3)).toMatchObject({
-      appId: 3,
-      saved: false,
-      savesSeen: 2,
-    });
+  });
+
+  it("claims nothing of a session that was not compared", () => {
+    const changes = { changedFiles: 1, addedFiles: 2, removedFiles: 3, lastSaveAt: 5 };
+    const answer = { startedAt: 1, saved: true, savesSeen: 2, ...changes };
+    const nothing = {
+      saved: null,
+      savesSeen: null,
+      changedFiles: null,
+      addedFiles: null,
+      removedFiles: null,
+      lastSaveAt: null,
+    };
+    expect(readSession(answer, 3)).toMatchObject({ appId: 3, startedAt: 1, ...nothing });
+    expect(readSession({ ...answer, complete: true }, 3)).toMatchObject(answer);
+  });
+
+  it("says whether a clear left something", () => {
+    expect(readCleared({ list: "missing", cleared: true }).cleared).toBe(true);
+    expect(readCleared({ list: "missing" }).cleared).toBe(false);
   });
 });

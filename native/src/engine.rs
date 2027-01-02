@@ -11,13 +11,12 @@ use serde_json::{Map, Value, json};
 
 use crate::folder as store;
 use crate::manifest::{self, Fetch};
+use crate::owned;
+pub use crate::owned::{COPY, GAMES, STATE};
 use crate::places::{self, Device};
 use crate::signals::{self, Change, Found};
 use crate::steam_library::{self, AppInstall};
 
-pub const COPY: &str = "manifest.yaml.gz";
-pub const STATE: &str = "state.json";
-pub const GAMES: &str = "games.json";
 pub const SESSIONS: &str = "sessions";
 
 type Object = Map<String, Value>;
@@ -50,9 +49,19 @@ fn now() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
+fn write(path: &Path, value: &Value) {
+    if let Err(error) = store::write_json(path, value) {
+        eprintln!("could not keep what was read: {error}");
+    }
+}
+
 /// Finds the saves of the installed Steam games and what each session changed in them.
 pub struct GameProgress {
+    /// The list and the installed games' entries, for every program that uses the engine.
     pub folder: PathBuf,
+    /// Where this program's open sessions are kept; `sessions` in `folder` without one. Two
+    /// programs that follow the same game each need their own.
+    pub sessions: Option<PathBuf>,
     pub device: Device,
     pub root: Option<PathBuf>,
     pub fetch: Box<dyn Fetch>,
@@ -65,6 +74,7 @@ impl GameProgress {
     pub fn new(home: &Path) -> GameProgress {
         GameProgress {
             folder: store::default_folder(home),
+            sessions: None,
             device: Device::here(home),
             root: steam_library::steam_root(home),
             fetch: Box::new(manifest::Https),
@@ -85,9 +95,7 @@ impl GameProgress {
     }
 
     fn write(&self, name: &str, value: Value) {
-        if let Err(error) = store::write_json(&self.folder.join(name), &value) {
-            eprintln!("could not write {name}: {error}");
-        }
+        write(&self.folder.join(name), &value);
     }
 
     pub fn status(&self) -> Value {
@@ -103,7 +111,7 @@ impl GameProgress {
             "checkedAt": ms(seconds("checkedAt")),
             "updatedAt": ms(seconds("updatedAt")),
             "known": known,
-            "installed": self.installs().len(),
+            "installed": self.installs().values().filter(|app| app.is_game()).count(),
             "usedBytes": store::used_bytes(&self.folder),
             "budgetBytes": store::CEILING_BYTES,
             "problem": state.get("problem").cloned().unwrap_or(Value::Null),
@@ -111,11 +119,12 @@ impl GameProgress {
         })
     }
 
-    /// Downloads the list when it is due (or `force`), then keeps the user's games of it.
+    /// Downloads the list when it is due (or `force`), then keeps the user's games of it. After a
+    /// failed download it is due again in an hour, later each time it fails again, up to a day.
     pub fn refresh(&self, every_days: i64, force: bool) -> Value {
         let state = self.state();
         let checked = state.get("checkedAt").and_then(Value::as_f64);
-        let due = force || manifest::due(checked, every_days, (self.clock)());
+        let due = force || manifest::due(checked, every_days, failures(&state), (self.clock)());
         let fetched = if due { self.download(state) } else { "skipped" };
         self.select(fetched == "updated");
         let mut answer = object(Some(self.status())).unwrap_or_default();
@@ -135,6 +144,12 @@ impl GameProgress {
         let now = (self.clock)();
         state.insert("checkedAt".into(), now.into());
         state.insert("problem".into(), result.reason.into());
+        let failed = if result.status == "failed" {
+            failures(&state) + 1
+        } else {
+            0
+        };
+        state.insert("failures".into(), failed.into());
         if result.status == "updated" {
             state.insert("etag".into(), result.etag.into());
             state.insert("updatedAt".into(), now.into());
@@ -182,6 +197,7 @@ impl GameProgress {
 
     fn found(&self, app_id: i64) -> (Object, Option<Found>) {
         let game = self.installs().remove(&app_id);
+        let game = game.map(|game| self.device.seen(game));
         let games = self.select(false);
         let entry = games
             .get("entries")
@@ -195,22 +211,17 @@ impl GameProgress {
             "steamIds": same_game(app_id, entry.as_ref()),
         });
         let facts = object(Some(facts)).unwrap_or_default();
-        let (Some(game), Some(entry)) = (game, entry) else {
+        let Some(game) = game else {
             return (facts, None);
         };
         let rules = entry
-            .get("files")
+            .as_ref()
+            .and_then(|e| e.get("files"))
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
-        (
-            facts,
-            Some(signals::find(&places::game_patterns(
-                &rules,
-                &game,
-                &self.device,
-            ))),
-        )
+        let found = signals::find(&places::search(&rules, &game, &self.device));
+        (facts, Some(found))
     }
 
     /// Layer 1 and the static half of layer 2: the files found and the newest save.
@@ -221,23 +232,34 @@ impl GameProgress {
 
     // Layer 2: what a session changed
 
+    fn sessions_folder(&self) -> PathBuf {
+        let own = self.sessions.clone();
+        own.unwrap_or_else(|| self.folder.join(SESSIONS))
+    }
+
     fn session_path(&self, app_id: i64) -> PathBuf {
-        self.folder.join(SESSIONS).join(format!("{app_id}.json"))
+        self.sessions_folder().join(format!("{app_id}.json"))
     }
 
     /// Takes the look the session's end compares with.
     pub fn session_start(&self, app_id: i64) -> Value {
         let (facts, found) = self.found(app_id);
-        if let Some(found) = &found {
+        let followed = found.as_ref().filter(|found| may_follow(&facts, found));
+        let path = self.session_path(app_id);
+        // A look of an earlier session is not this one's, even when there is nothing to follow.
+        store::remove(std::slice::from_ref(&path));
+        if let Some(found) = followed {
             let look = json!({
                 "startedAt": (self.clock)(),
+                "complete": found.complete,
+                "searched": found.searched,
                 "files": signals::to_json(&found.files),
                 "seenNs": signals::newest(&found.files),
                 "saves": 0,
             });
-            self.write(&format!("{SESSIONS}/{app_id}.json"), look);
+            write(&path, &look);
         }
-        let tracking = found.is_some();
+        let tracking = followed.is_some();
         let mut answer = object(Some(merged(facts, summary(found.as_ref())))).unwrap_or_default();
         answer.insert("tracking".into(), tracking.into());
         Value::Object(answer)
@@ -253,28 +275,37 @@ impl GameProgress {
         self.session(app_id, true)
     }
 
+    /// The changes are told only when both looks are whole and searched the same places; without
+    /// that (a limit, a list that changed or was cleared) the answer says it does not know.
     fn session(&self, app_id: i64, end: bool) -> Value {
         let path = self.session_path(app_id);
-        let Some(mut look) = object(store::read_json(&path)) else {
-            return json!({"appId": app_id, "tracking": false, "saved": false, "savesSeen": 0});
-        };
-        let after = self.found(app_id).1.map(|f| f.files).unwrap_or_default();
-        let change = signals::compare(&signals::from_json(look.get("files")), &after);
-        let (seen, saves) = seen_saves(&look, &change);
+        let look = object(store::read_json(&path));
+        let after = look.as_ref().and_then(|look| {
+            let (facts, found) = self.found(app_id);
+            found.filter(|after| may_follow(&facts, after) && compares(look, after))
+        });
         if end {
-            store::remove(&[path]);
-        } else {
+            store::remove(std::slice::from_ref(&path));
+        }
+        let Some(mut look) = look else {
+            return unknown(app_id, false, Value::Null);
+        };
+        let started = ms(look.get("startedAt").and_then(Value::as_f64));
+        let Some(after) = after else {
+            return unknown(app_id, !end, started);
+        };
+        let change = signals::compare(&signals::from_json(look.get("files")), &after.files);
+        let (seen, saves) = seen_saves(&look, &change);
+        if !end {
             look.insert("seenNs".into(), seen.into());
             look.insert("saves".into(), saves.into());
-            self.write(
-                &format!("{SESSIONS}/{app_id}.json"),
-                Value::Object(look.clone()),
-            );
+            write(&path, &Value::Object(look));
         }
         json!({
             "appId": app_id,
             "tracking": !end,
-            "startedAt": ms(look.get("startedAt").and_then(Value::as_f64)),
+            "startedAt": started,
+            "complete": true,
             "saved": change.saved(),
             "savesSeen": saves,
             "changedFiles": change.changed,
@@ -286,16 +317,50 @@ impl GameProgress {
 
     // Space
 
-    /// Removes the copy of the list, the kept entries and every session look.
+    /// Removes everything the reading keeps: the copy of the list, the entries of the installed
+    /// games and this program's open sessions, then the folders left empty. The list and the
+    /// entries serve every program and come back with the next `refresh`; the open sessions
+    /// another program keeps in its own folder stay, and so does a file the engine did not write.
+    /// `cleared` is false when a file with one of the engine's names is still there.
     pub fn clear(&self) -> Value {
-        let mut paths: Vec<PathBuf> = [COPY, GAMES, STATE]
-            .iter()
-            .map(|n| self.folder.join(n))
-            .collect();
-        paths.extend(session_looks(&self.folder.join(SESSIONS)));
-        store::remove(&paths);
-        self.status()
+        let cleared = owned::clear(&self.folder, &self.sessions_folder());
+        store::leave_default(&self.device.home, &self.folder);
+        let status = object(Some(self.status())).unwrap_or_default();
+        merged(status, json!({ "cleared": cleared }))
     }
+}
+
+/// Without an entry, only files found say that the game keeps saves in a known place.
+fn may_follow(facts: &Object, found: &Found) -> bool {
+    facts.get("known") == Some(&Value::Bool(true)) || !found.files.is_empty()
+}
+
+/// Whether the look a session started with can be compared with this one.
+fn compares(look: &Object, after: &Found) -> bool {
+    after.complete
+        && look.get("complete") == Some(&Value::Bool(true))
+        && look.get("searched") == Some(&json!(after.searched))
+}
+
+/// A session's answer when what it changed cannot be told.
+fn unknown(app_id: i64, tracking: bool, started_at: Value) -> Value {
+    json!({
+        "appId": app_id,
+        "tracking": tracking,
+        "startedAt": started_at,
+        "complete": false,
+        "saved": null,
+        "savesSeen": null,
+        "changedFiles": null,
+        "addedFiles": null,
+        "removedFiles": null,
+        "lastSaveAt": null,
+    })
+}
+
+/// How many downloads failed in a row, up to the last one.
+fn failures(state: &Object) -> i64 {
+    state.get("failures").and_then(Value::as_i64).unwrap_or(0)
 }
 
 fn count(entries: &Value) -> usize {
@@ -304,16 +369,6 @@ fn count(entries: &Value) -> usize {
         Value::Array(items) => items.len(),
         _ => 0,
     }
-}
-
-fn session_looks(dir: &Path) -> Vec<PathBuf> {
-    let Ok(read) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    read.flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "json"))
-        .collect()
 }
 
 /// Every Steam app id the list names for the game (a demo, an edition), this one first.

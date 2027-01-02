@@ -6,7 +6,7 @@ This package does not contain the Ludusavi Manifest or any part of it. On the us
 engine downloads the primary manifest from its official address
 (<https://github.com/mtkennerly/ludusavi-manifest>, branch `data`) and keeps a compressed copy and
 the entries of the user's installed games in its folder
-(`~/.local/share/open-gaming-tools/game-progress/`).
+(`open-gaming-tools/game-progress/` in the system's data folder).
 
 - The manifest's format and its code are by Matthew T. Kennerly (mtkennerly), under the MIT License.
 - The manifest's data is compiled from [PCGamingWiki](https://www.pcgamingwiki.com/), whose content

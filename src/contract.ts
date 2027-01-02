@@ -15,7 +15,7 @@ export interface SavesListStatus {
   readonly updatedAt: number | null;
   /** Installed games the list knows. */
   readonly known: number;
-  /** Installed Steam games found on the device. */
+  /** Installed Steam games found on the device; Proton and what else runs them is not counted. */
   readonly installed: number;
   /** What the engine's folder takes on the disk. */
   readonly usedBytes: number;
@@ -23,7 +23,7 @@ export interface SavesListStatus {
   readonly budgetBytes: number;
   /** Why the last check or reading failed, in English; null when it did not. */
   readonly problem: string | null;
-  /** Whether a Steam folder was found in the home folder. */
+  /** Whether Steam's folder was found. */
   readonly steamFound: boolean;
 }
 
@@ -33,6 +33,12 @@ export type SavesListFetch = "updated" | "same" | "failed" | "skipped";
 /** The status after a refresh, and what the download did. */
 export interface SavesListRefresh extends SavesListStatus {
   readonly fetched: SavesListFetch;
+}
+
+/** The status after `clear`. */
+export interface SavesListCleared extends SavesListStatus {
+  /** False when something the engine keeps could not be removed. */
+  readonly cleared: boolean;
 }
 
 /** Layer 1 and the static half of layer 2 for one game. */
@@ -56,39 +62,53 @@ export interface GameSaves {
   readonly lastSaveAt: number | null;
   /** The glob patterns that found files, for "where it came from". */
   readonly places: readonly string[];
-  /** False when the search stopped at its limit of files. */
+  /**
+   * False when the search found something and did not look at it: it stopped at its limit of files
+   * or of work, a folder is too deep or could not be read, a link was not followed. There may then
+   * be more files and a newer save. Also false when the account signed in is not known and more
+   * than one used this Steam: the files may be another account's.
+   */
   readonly complete: boolean;
 }
 
 /** A session's first look: the game's saves and whether the session is being tracked. */
 export interface SessionStart extends GameSaves {
-  /** False when the game has no entry or is not installed: its session cannot be compared. */
+  /**
+   * False when the game is not installed, or when it has no entry and the client keeps none of its
+   * saves: its session cannot be compared.
+   */
   readonly tracking: boolean;
 }
 
-/** Layer 2: what a session changed in the game's save files, so far or at its end. */
+/**
+ * Layer 2: what a session changed in the game's save files, so far or at its end. With `complete`
+ * false the changes are not known, and every field about them is null: that is not "did not save".
+ */
 export interface SessionSaves {
   readonly appId: number;
-  /** True while the session's first look is kept (between start and end). */
+  /** True while the session's first look is kept, between start and end. */
   readonly tracking: boolean;
+  /** Null when no session of the game was started. */
   readonly startedAt: number | null;
+  /** Whether the first look and this one both saw everything, in the same places. */
+  readonly complete: boolean;
   /** At least one save file changed or appeared since the start. */
-  readonly saved: boolean;
+  readonly saved: boolean | null;
   /**
    * How many times a check found a newer save: at least this many saves, since two saves between
    * two checks count as one.
    */
-  readonly savesSeen: number;
-  readonly changedFiles: number;
-  readonly addedFiles: number;
-  readonly removedFiles: number;
+  readonly savesSeen: number | null;
+  readonly changedFiles: number | null;
+  readonly addedFiles: number | null;
+  readonly removedFiles: number | null;
   /** The newest of the files that changed or appeared. */
   readonly lastSaveAt: number | null;
 }
 
 /** Options of a refresh. */
 export interface SavesRefreshOptions {
-  /** Days between two checks; 7 by default. */
+  /** Days between two checks; 7 by default. A failed one is tried again sooner, from an hour on. */
   readonly everyDays?: number;
   /** Checks now, whatever the days ("Check now"). */
   readonly force?: boolean;
@@ -102,8 +122,11 @@ export interface SavesSource {
   sessionStart(appId: number): Promise<SessionStart>;
   sessionCheck(appId: number): Promise<SessionSaves>;
   sessionEnd(appId: number): Promise<SessionSaves>;
-  /** Removes the copy of the list, the kept entries and the session looks. */
-  clear(): Promise<SavesListStatus>;
+  /**
+   * Removes the copy of the list and the kept entries, which every program shares and the next
+   * refresh brings back, and this program's open sessions.
+   */
+  clear(): Promise<SavesListCleared>;
 }
 
 /** The fields of the steam library's `AppAchievement` (0.6.0) the provider reads. */

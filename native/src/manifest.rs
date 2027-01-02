@@ -6,7 +6,7 @@
 //! entries of the games installed here. Credits are in `NOTICE.md`.
 
 use std::collections::VecDeque;
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::Path;
 
@@ -15,6 +15,7 @@ use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use serde_json::{Map, Value, json};
 
+use crate::folder;
 use crate::yaml::{self, FormatError};
 
 pub const MANIFEST_URL: &str = concat!(
@@ -24,6 +25,7 @@ pub const MANIFEST_URL: &str = concat!(
 /// The manifest was 17.9 MB on 2026-12-19; a body past this is refused, not written.
 pub const MAX_BYTES: u64 = 64 * 1024 * 1024;
 pub const DAY_SECONDS: f64 = 86_400.0;
+const HOUR_SECONDS: f64 = 3_600.0;
 
 /// What the server answered.
 pub enum Answer {
@@ -61,17 +63,25 @@ impl Fetched {
     }
 }
 
-/// Whether the list is due a check: never checked, or `every_days` days since the last one.
-pub fn due(checked_at: Option<f64>, every_days: i64, now: f64) -> bool {
-    checked_at.is_none_or(|at| now - at >= every_days.max(1) as f64 * DAY_SECONDS)
+/// Whether the list is due a check: never checked, `every_days` days since the last one or, after
+/// `failures` in a row, an hour, doubled with each more up to a day. So is one checked later than
+/// `now`, by a clock that went back.
+pub fn due(checked_at: Option<f64>, every_days: i64, failures: i64, now: f64) -> bool {
+    let after = match failures {
+        ..=0 => every_days.max(1) as f64 * DAY_SECONDS,
+        _ => DAY_SECONDS.min(HOUR_SECONDS * 2_f64.powi(failures.min(6) as i32 - 1)),
+    };
+    checked_at.is_none_or(|at| now < at || now - at >= after)
 }
 
-/// The device's HTTPS, with a fixed client name and a 30 s limit.
+/// The device's HTTPS, with a fixed client name and a 30 s limit. A redirect to plain HTTP is
+/// refused.
 pub struct Https;
 
 impl Fetch for Https {
     fn fetch(&self, url: &str, etag: Option<&str>) -> Answer {
         let client: ureq::Agent = ureq::Agent::config_builder()
+            .https_only(true)
             .http_status_as_error(false)
             .timeout_global(Some(std::time::Duration::from_secs(30)))
             .build()
@@ -135,36 +145,28 @@ fn write_body(
     etag: Option<&str>,
     new: Option<String>,
 ) -> Fetched {
-    let part = dest.with_file_name(format!(
-        "{}.part",
-        dest.file_name().unwrap_or_default().to_string_lossy()
-    ));
-    match copy_capped(body, &part) {
-        Ok(written) if written > 0 && written <= MAX_BYTES => replace(&part, dest, etag, new),
-        Ok(_) => refused(&part, etag, "the manifest was empty or too large".into()),
-        Err(error) => refused(&part, etag, error.to_string()),
-    }
-}
-
-fn replace(part: &Path, dest: &Path, etag: Option<&str>, new: Option<String>) -> Fetched {
-    match fs::rename(part, dest) {
+    match write_copy(body, dest) {
         Ok(()) => Fetched {
             status: "updated",
             etag: new,
             reason: None,
         },
-        Err(error) => refused(part, etag, error.to_string()),
+        Err(error) => Fetched::kept("failed", etag, Some(error.to_string())),
     }
 }
 
-fn refused(part: &Path, etag: Option<&str>, reason: String) -> Fetched {
-    let _ = fs::remove_file(part);
-    Fetched::kept("failed", etag, Some(reason))
+fn write_copy(body: Box<dyn Read>, dest: &Path) -> io::Result<()> {
+    let part = folder::part_of(dest)?;
+    let written = copy_capped(body, part.as_file())?;
+    if !(1..=MAX_BYTES).contains(&written) {
+        return Err(io::Error::other("the manifest was empty or too large"));
+    }
+    part.persist(dest).map(|_| ()).map_err(|e| e.error)
 }
 
 // Compresses the body into `part`, stopping once it passes the ceiling.
-fn copy_capped(body: Box<dyn Read>, part: &Path) -> io::Result<u64> {
-    let mut out = GzEncoder::new(File::create(part)?, Compression::default());
+fn copy_capped(body: Box<dyn Read>, part: &File) -> io::Result<u64> {
+    let mut out = GzEncoder::new(part, Compression::default());
     let written = io::copy(&mut body.take(MAX_BYTES + 1), &mut out)?;
     out.finish()?.sync_all()?;
     Ok(written)
@@ -378,4 +380,29 @@ pub fn copy_plain(source: &Path, dest: &Path) -> io::Result<()> {
     let mut out = GzEncoder::new(File::create(dest)?, Compression::default());
     io::copy(&mut File::open(source)?, &mut out)?;
     out.finish()?.flush()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tries_less_often_after_each_failure_down_to_once_a_day() {
+        let hours = |failures: i64| {
+            let is_due = |hour: &i32| due(Some(0.0), 7, failures, f64::from(*hour) * HOUR_SECONDS);
+            (0..=200).find(is_due).unwrap()
+        };
+        assert_eq!([1, 2, 3, 5, 6, 50].map(hours), [1, 2, 4, 16, 24, 24]);
+        assert_eq!(hours(0), 7 * 24);
+        assert!(due(None, 7, 0, 0.0));
+        assert!(due(Some(1.0), 7, 0, 0.0));
+    }
+
+    #[test]
+    fn asks_nothing_over_plain_http() {
+        let Answer::Failed(reason) = Https.fetch("http://127.0.0.1:9/", None) else {
+            panic!("an answer over plain HTTP");
+        };
+        assert!(reason.contains("https only"), "{reason}");
+    }
 }

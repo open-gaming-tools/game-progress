@@ -1,5 +1,6 @@
 import type {
   GameSaves,
+  SavesListCleared,
   SavesListFetch,
   SavesListRefresh,
   SavesListStatus,
@@ -31,7 +32,7 @@ const record = (value: unknown): Raw =>
   value !== null && typeof value === "object" ? (value as Raw) : {};
 const num = (value: unknown, fallback = 0) =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
-const time = (value: unknown) =>
+const numOrNull = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 const flag = (value: unknown) => value === true;
 const text = (value: unknown) => (typeof value === "string" ? value : null);
@@ -47,8 +48,8 @@ export function readStatus(value: unknown): SavesListStatus {
   const r = record(value);
   return {
     list: r.list === "ready" ? "ready" : "missing",
-    checkedAt: time(r.checkedAt),
-    updatedAt: time(r.updatedAt),
+    checkedAt: numOrNull(r.checkedAt),
+    updatedAt: numOrNull(r.updatedAt),
     known: num(r.known),
     installed: num(r.installed),
     usedBytes: num(r.usedBytes),
@@ -64,6 +65,11 @@ export function readRefresh(value: unknown): SavesListRefresh {
   return { ...readStatus(value), fetched: FETCHES.includes(fetched) ? fetched : "failed" };
 }
 
+/** The status after `clear` as the engine answers it. */
+export function readCleared(value: unknown): SavesListCleared {
+  return { ...readStatus(value), cleared: flag(record(value).cleared) };
+}
+
 /** A game's saves as the engine answers them; `steamIds` always starts with the game's own id. */
 export function readSaves(value: unknown, appId: number): GameSaves {
   const r = record(value);
@@ -76,9 +82,9 @@ export function readSaves(value: unknown, appId: number): GameSaves {
     steamIds: ids(r.steamIds, own),
     files: num(r.files),
     bytes: num(r.bytes),
-    lastSaveAt: time(r.lastSaveAt),
+    lastSaveAt: numOrNull(r.lastSaveAt),
     places: texts(r.places),
-    complete: r.complete !== false,
+    complete: flag(r.complete),
   };
 }
 
@@ -87,19 +93,22 @@ export function readSessionStart(value: unknown, appId: number): SessionStart {
   return { ...readSaves(value, appId), tracking: flag(record(value).tracking) };
 }
 
-/** A session's changes as the engine answers them. */
+/** A session's changes as the engine answers them; null for each one that is not known. */
 export function readSession(value: unknown, appId: number): SessionSaves {
   const r = record(value);
+  const complete = flag(r.complete);
+  const known = complete ? r : {};
   return {
     appId: num(r.appId, appId),
     tracking: flag(r.tracking),
-    startedAt: time(r.startedAt),
-    saved: flag(r.saved),
-    savesSeen: num(r.savesSeen),
-    changedFiles: num(r.changedFiles),
-    addedFiles: num(r.addedFiles),
-    removedFiles: num(r.removedFiles),
-    lastSaveAt: time(r.lastSaveAt),
+    startedAt: numOrNull(r.startedAt),
+    complete,
+    saved: typeof known.saved === "boolean" ? known.saved : null,
+    savesSeen: numOrNull(known.savesSeen),
+    changedFiles: numOrNull(known.changedFiles),
+    addedFiles: numOrNull(known.addedFiles),
+    removedFiles: numOrNull(known.removedFiles),
+    lastSaveAt: numOrNull(known.lastSaveAt),
   };
 }
 
@@ -128,6 +137,6 @@ export function createSavesClient(
     sessionCheck: async (appId) =>
       readSession(await ask("session_check", { app_id: appId }), appId),
     sessionEnd: async (appId) => readSession(await ask("session_end", { app_id: appId }), appId),
-    clear: async () => readStatus(await ask("clear")),
+    clear: async () => readCleared(await ask("clear")),
   };
 }
